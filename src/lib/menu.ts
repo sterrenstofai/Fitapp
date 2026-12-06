@@ -43,7 +43,6 @@ export const PRODUCTS = {
   mie: { name: "Volkoren mie", category: "Houdbaar", unit: "g", pack: 250, packLabel: "pak 250 g", price: 1.19, search: "volkoren mie" },
   passata: { name: "Passata", category: "Houdbaar", unit: "g", pack: 500, packLabel: "pak 500 g", price: 1.09, search: "passata" },
   kidneybonen: { name: "Kidneybonen", category: "Houdbaar", unit: "g", pack: 250, packLabel: "blik 400 g (250 g uitgelekt)", price: 0.89, search: "kidneybonen" },
-  tonijn: { name: "Tonijn in water", category: "Houdbaar", unit: "stuk", pack: 1, packLabel: "blik 145 g", price: 1.79, search: "tonijn in water" },
   walnoten: { name: "Walnoten", category: "Houdbaar", unit: "g", pack: 200, packLabel: "zak 200 g", price: 3.49, search: "walnoten" },
   bessen: { name: "Blauwe bessen", category: "Diepvries", unit: "g", pack: 300, packLabel: "zak 300 g", price: 2.49, search: "blauwe bessen diepvries" },
   kabeljauw: { name: "Kabeljauwfilet", category: "Diepvries", unit: "g", pack: 400, packLabel: "zak 400 g", price: 5.99, search: "kabeljauwfilet diepvries" },
@@ -77,8 +76,8 @@ const LUNCH = {
     ingredients: [i("brood", 4, "4 sneetjes volkoren"), i("kipbeleg", 60, "60 g kipfilet"), i("eieren", 1, "1 gekookt ei"), i("karnemelk", 300, "300 ml karnemelk")],
   },
   wrap: {
-    slot: "Lunch", time: "12:30", name: "Wraps met tonijn", kcal: 575, protein: 54,
-    ingredients: [i("wraps", 2, "2 volkoren wraps"), i("tonijn", 1, "1 blik tonijn"), i("kaas", 30, "30 g geraspte kaas"), i("sla", 40, "handje sla"), i("tomaatjes", 80, "80 g cherrytomaten"), i("karnemelk", 300, "300 ml karnemelk")],
+    slot: "Lunch", time: "12:30", name: "Wraps met kip", kcal: 555, protein: 47,
+    ingredients: [i("wraps", 2, "2 volkoren wraps"), i("kipbeleg", 100, "100 g kipfilet"), i("kaas", 30, "30 g geraspte kaas"), i("sla", 40, "handje sla"), i("tomaatjes", 80, "80 g cherrytomaten"), i("karnemelk", 300, "300 ml karnemelk")],
   },
 } satisfies Record<string, Meal>;
 
