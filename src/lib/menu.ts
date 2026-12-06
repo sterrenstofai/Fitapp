@@ -26,7 +26,7 @@ export const PRODUCTS = {
   kipbeleg: { name: "Kipfilet (beleg)", category: "Vlees en vis", unit: "g", pack: 100, packLabel: "pak 100 g", price: 1.69, search: "kipfilet beleg" },
   kipfilet: { name: "Kipfilet", category: "Vlees en vis", unit: "g", pack: 500, packLabel: "pak 500 g", price: 5.49, search: "kipfilet" },
   gehakt: { name: "Rundergehakt mager", category: "Vlees en vis", unit: "g", pack: 300, packLabel: "pak 300 g", price: 3.99, search: "mager rundergehakt" },
-  zalm: { name: "Zalmfilet", category: "Vlees en vis", unit: "g", pack: 250, packLabel: "2 stuks, 250 g", price: 5.49, search: "zalmfilet" },
+  kalkoen: { name: "Kalkoenfilet", category: "Vlees en vis", unit: "g", pack: 300, packLabel: "pak 300 g", price: 4.29, search: "kalkoenfilet" },
   bananen: { name: "Bananen", category: "Groente en fruit", unit: "stuk", pack: 1, packLabel: "per stuk", price: 0.25, search: "bananen" },
   broccoli: { name: "Broccoli", category: "Groente en fruit", unit: "g", pack: 500, packLabel: "per stuk ±500 g", price: 1.39, search: "broccoli" },
   paprika: { name: "Paprika's", category: "Groente en fruit", unit: "stuk", pack: 3, packLabel: "zak 3 stuks", price: 1.99, search: "paprika mix" },
@@ -98,8 +98,8 @@ const DINNERS: Meal[] = [
     ingredients: [i("kipfilet", 150, "150 g kipfilet"), i("rijst", 90, "90 g zilvervliesrijst (droog)"), i("broccoli", 150, "150 g broccoli"), i("paprika", 1, "1 paprika"), i("olijfolie", 15, "1 el olijfolie")],
   },
   {
-    slot: "Diner", time: "18:30", name: "Zalm, aardappel, sperziebonen", kcal: 590, protein: 39,
-    ingredients: [i("zalm", 125, "1 zalmfilet (125 g)"), i("aardappelen", 250, "250 g aardappelen"), i("sperziebonen", 200, "200 g sperziebonen"), i("olijfolie", 5, "1 tl olijfolie")],
+    slot: "Diner", time: "18:30", name: "Kalkoen, aardappel, sperziebonen", kcal: 560, protein: 45,
+    ingredients: [i("kalkoen", 150, "150 g kalkoenfilet"), i("aardappelen", 250, "250 g aardappelen"), i("sperziebonen", 200, "200 g sperziebonen"), i("olijfolie", 15, "1 el olijfolie")],
   },
   {
     slot: "Diner", time: "18:30", name: "Pasta bolognese", kcal: 605, protein: 44,
