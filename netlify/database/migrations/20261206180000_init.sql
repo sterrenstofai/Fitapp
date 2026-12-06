@@ -1,5 +1,5 @@
 -- Thijs Fit: opslag voor data uit Health Auto Export (Apple Health, Apple Watch, MyFitnessPal via Health).
--- Voer dit één keer uit in de Supabase SQL-editor.
+-- Netlify past deze migratie automatisch toe bij een deploy.
 
 -- Losse metingen: stappen, gewicht, hartslag, HRV, voeding, enzovoort.
 create table if not exists public.metric_samples (
@@ -42,7 +42,3 @@ create table if not exists public.sync_log (
   skipped integer not null default 0
 );
 
--- Alleen de server (service role key) mag lezen en schrijven.
-alter table public.metric_samples enable row level security;
-alter table public.workouts enable row level security;
-alter table public.sync_log enable row level security;

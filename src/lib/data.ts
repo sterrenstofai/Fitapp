@@ -1,5 +1,5 @@
 import "server-only";
-import { getSupabase } from "./supabase";
+import { getDb } from "./db";
 import { ALL_METRIC_NAMES } from "./plan";
 import { summarize, type Sample, type Summary, type Workout } from "./summary";
 
@@ -30,30 +30,36 @@ export async function getDashboard(now: Date = new Date()): Promise<Dashboard> {
   if (process.env.DEMO_MODE === "true") {
     return { status: "ok", summary: DEMO, lastSync: now.toISOString() };
   }
-  const supabase = getSupabase();
-  if (!supabase) return { status: "not-configured" };
+  const db = getDb();
+  if (!db) return { status: "not-configured" };
 
   const since = new Date(now.getTime() - 35 * 86_400_000).toISOString();
   const weekAgo = new Date(now.getTime() - 8 * 86_400_000).toISOString();
 
-  const [samples, workouts, sync] = await Promise.all([
-    supabase
-      .from("metric_samples")
-      .select("name, units, recorded_at, qty")
-      .in("name", ALL_METRIC_NAMES)
-      .gte("recorded_at", since)
-      .order("recorded_at", { ascending: false })
-      .limit(5000),
-    supabase.from("workouts").select("name, start_at, duration_s").gte("start_at", weekAgo),
-    supabase.from("sync_log").select("received_at").order("received_at", { ascending: false }).limit(1),
-  ]);
-
-  const error = samples.error ?? workouts.error ?? sync.error;
-  if (error) return { status: "error", message: error.message };
+  let samples: Sample[];
+  let workouts: Workout[];
+  let lastSync: string | null;
+  try {
+    const [s, w, sync] = await Promise.all([
+      db.sql<{ name: string; units: string | null; recorded_at: Date | string; qty: number | null }>`
+        select name, units, recorded_at, qty from metric_samples
+        where name = any(${ALL_METRIC_NAMES}) and recorded_at >= ${since}
+        order by recorded_at desc limit 5000`,
+      db.sql<{ name: string; start_at: Date | string; duration_s: number | null }>`
+        select name, start_at, duration_s from workouts where start_at >= ${weekAgo}`,
+      db.sql<{ received_at: Date | string }>`select received_at from sync_log order by received_at desc limit 1`,
+    ]);
+    const iso = (v: Date | string) => (v instanceof Date ? v.toISOString() : new Date(v).toISOString());
+    samples = s.map((r) => ({ ...r, recorded_at: iso(r.recorded_at), qty: r.qty === null ? null : Number(r.qty) }));
+    workouts = w.map((r) => ({ ...r, start_at: iso(r.start_at) }));
+    lastSync = sync[0] ? iso(sync[0].received_at) : null;
+  } catch (error) {
+    return { status: "error", message: error instanceof Error ? error.message : "onbekende fout" };
+  }
 
   return {
     status: "ok",
-    summary: summarize((samples.data ?? []) as Sample[], (workouts.data ?? []) as Workout[], now),
-    lastSync: sync.data?.[0]?.received_at ?? null,
+    summary: summarize(samples, workouts, now),
+    lastSync,
   };
 }

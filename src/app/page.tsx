@@ -61,7 +61,7 @@ async function Dashboard() {
         <div className={styles.spacer} />
         <p className={styles.notice}>
           {result.status === "not-configured"
-            ? "Supabase is nog niet gekoppeld. Zet SUPABASE_URL en SUPABASE_SERVICE_ROLE_KEY in Vercel (zie README)."
+            ? "De database is nog niet gekoppeld. Die maakt Netlify aan bij de eerste deploy."
             : `Kon de data niet laden: ${result.message}`}
         </p>
         <NextUp label={next.label} day={next.day} />
