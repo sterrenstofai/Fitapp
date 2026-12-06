@@ -1,3 +1,7 @@
 [build]
   command = "npm run build"
   publish = ".next"
+
+# Next.js-runtime van Netlify: zet SSR, API-routes en proxy om naar functions.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
