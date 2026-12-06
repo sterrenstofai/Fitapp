@@ -29,18 +29,39 @@ export function planWeek(day: string): number {
   return Math.max(1, Math.floor(diff / 7) + 1);
 }
 
-/** Volgende sessie volgens het schema: oneven weken A-B-A (ma, wo, vr), even weken B-A-B, zaterdag hardlopen. */
+export type DayPlan = { kind: "A" | "B" | "run" | "rest"; label: string };
+
+/** Wat er op een kalenderdag op het schema staat: oneven weken A-B-A (ma, wo, vr), even weken B-A-B, zaterdag hardlopen. */
+export function sessionForDay(day: string): DayPlan {
+  const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
+  const odd = planWeek(day) % 2 === 1;
+  const strength: Record<number, "A" | "B"> = odd ? { 1: "A", 3: "B", 5: "A" } : { 1: "B", 3: "A", 5: "B" };
+  if (strength[dow]) return { kind: strength[dow], label: `Kracht ${strength[dow]}` };
+  if (dow === 6) return { kind: "run", label: "Hardlopen, rustig" };
+  return { kind: "rest", label: "Rust" };
+}
+
+/** De zeven kalenderdagen (ma t/m zo) van de week waarin `day` valt. */
+export function weekOf(day: string): string[] {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => {
+    const x = new Date(d);
+    x.setUTCDate(d.getUTCDate() + i);
+    return x.toISOString().slice(0, 10);
+  });
+}
+
+/** Volgende sessie (kracht of hardlopen) vanaf vandaag. */
 export function nextSession(today: string): { label: string; day: string } {
   for (let i = 0; i < 8; i++) {
     const d = new Date(`${today}T12:00:00Z`);
     d.setUTCDate(d.getUTCDate() + i);
     const key = d.toISOString().slice(0, 10);
-    const dow = d.getUTCDay();
-    const odd = planWeek(key) % 2 === 1;
-    const strength: Record<number, string> = odd ? { 1: "A", 3: "B", 5: "A" } : { 1: "B", 3: "A", 5: "B" };
-    const day = i === 0 ? "vandaag" : i === 1 ? "morgen" : DAYS[dow];
-    if (strength[dow]) return { label: `Kracht ${strength[dow]}`, day };
-    if (dow === 6) return { label: "Hardlopen, rustig", day };
+    const plan = sessionForDay(key);
+    if (plan.kind === "rest") continue;
+    const day = i === 0 ? "vandaag" : i === 1 ? "morgen" : DAYS[d.getUTCDay()];
+    return { label: plan.label, day };
   }
   return { label: "Rust", day: "vandaag" };
 }

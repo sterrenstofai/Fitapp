@@ -92,3 +92,15 @@ describe("schema", () => {
     expect(nextSession("2026-12-13")).toEqual({ label: "Kracht B", day: "morgen" });
   });
 });
+
+import { sessionForDay, weekOf } from "./plan";
+
+describe("weekoverzicht", () => {
+  it("geeft de dagen van maandag t/m zondag", () => {
+    expect(weekOf("2026-12-10")).toEqual(["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"]);
+  });
+  it("zet de juiste sessie op elke dag", () => {
+    expect(weekOf("2026-12-10").map((d) => sessionForDay(d).kind)).toEqual(["A", "rest", "B", "rest", "A", "run", "rest"]);
+    expect(weekOf("2026-12-14").map((d) => sessionForDay(d).kind)).toEqual(["B", "rest", "A", "rest", "B", "run", "rest"]);
+  });
+});

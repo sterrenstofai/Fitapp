@@ -94,3 +94,19 @@ export async function getWeightSeries(now: Date = new Date()): Promise<WeightPoi
     return null;
   }
 }
+
+/** Dagen (kalenderdag) waarop een workout van de Apple Watch binnenkwam, met het soort workout. */
+export async function getWorkoutDays(since: string): Promise<{ day: string; name: string }[]> {
+  if (process.env.DEMO_MODE === "true") {
+    return [{ day: since, name: "Traditional Strength Training" }];
+  }
+  const db = getDb();
+  if (!db) return [];
+  try {
+    const rows = await db.sql<{ name: string; start_at: Date | string }>`
+      select name, start_at from workouts where start_at >= ${since}`;
+    return rows.map((r) => ({ name: r.name, day: dayKey(r.start_at instanceof Date ? r.start_at : new Date(r.start_at)) }));
+  } catch {
+    return [];
+  }
+}

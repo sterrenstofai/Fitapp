@@ -3,32 +3,92 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { TabBar } from "@/components/TabBar";
 import ui from "@/components/ui.module.css";
-import { nextSession, planWeek } from "@/lib/plan";
+import { getWorkoutDays } from "@/lib/data";
+import { PLAN, nextSession, planWeek, sessionForDay, weekOf } from "@/lib/plan";
 import { dayKey } from "@/lib/summary";
 import { EXERCISES, SESSIONS, SHOULDER_RULES, WARMUP, sessionFromLabel } from "@/lib/workouts";
 
 export const metadata = { title: "Training · Thijs Fit" };
 
-async function NextUp() {
+const SHORT = ["ma", "di", "wo", "do", "vr", "za", "zo"];
+
+async function Week() {
   await connection();
   const today = dayKey(new Date());
+  // Voor de start van het plan alvast week 1 laten zien.
+  const days = weekOf(today < PLAN.startDate ? PLAN.startDate : today);
+  const done = await getWorkoutDays(`${days[0]}T00:00:00+01:00`);
   const next = nextSession(today);
-  const session = sessionFromLabel(next.label);
+  const nextKind = sessionFromLabel(next.label);
+  const strengthDone = days.filter((d) => done.some((w) => w.day === d && /strength|kracht|functional|core/i.test(w.name))).length;
+
   return (
-    <div style={{ marginTop: 14, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-      <span className={ui.kicker} style={{ marginTop: 0 }}>
-        Week {planWeek(today)} · volgende:
-      </span>
-      {session ? (
-        <Link href={`/training/${SESSIONS[session][0]}`} className={ui.pill}>
-          {next.label} · {next.day}
-        </Link>
-      ) : (
-        <span className={ui.pill}>
-          {next.label} · {next.day}
+    <>
+      <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 6 }} aria-label="Deze week">
+        {days.map((d, i) => {
+          const plan = sessionForDay(d);
+          const isToday = d === today;
+          const isDone = done.some((w) =>
+            w.day === d && (plan.kind === "run" ? /run|hardlo/i.test(w.name) : /strength|kracht|functional|core/i.test(w.name)),
+          );
+          const strength = plan.kind === "A" || plan.kind === "B";
+          const content = (
+            <>
+              <span style={{ fontSize: 11, fontWeight: isToday ? 700 : 300, color: isToday ? "#111415" : "#4A5052" }}>{SHORT[i]}</span>
+              <span
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontFamily: "var(--font-head)",
+                  fontWeight: 500,
+                  fontSize: 15,
+                  background: isDone ? "#111415" : plan.kind === "rest" ? "transparent" : "rgba(255,255,255,0.75)",
+                  color: isDone ? "#fff" : "#111415",
+                  border: isToday ? "2px solid #111415" : plan.kind === "rest" ? "1px solid #D2D5D6" : "1px solid #fff",
+                }}
+              >
+                {isDone ? "✓" : strength ? plan.kind : plan.kind === "run" ? (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M13 4a1 1 0 1 0 2 0 1 1 0 0 0-2 0M7 21l3-6 3 2 2-5 4 2M9 10l3-3 4 2" />
+                  </svg>
+                ) : (
+                  ""
+                )}
+              </span>
+            </>
+          );
+          const cell = { display: "flex", flexDirection: "column" as const, alignItems: "center", gap: 4, textDecoration: "none" };
+          return strength ? (
+            <Link key={d} href={`/training/${SESSIONS[plan.kind as "A" | "B"][0]}`} style={cell} aria-label={`${SHORT[i]}: ${plan.label}${isDone ? ", gedaan" : ""}`}>
+              {content}
+            </Link>
+          ) : (
+            <div key={d} style={cell} aria-label={`${SHORT[i]}: ${plan.label}${isDone ? ", gedaan" : ""}`}>
+              {content}
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ marginTop: 14, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <span className={ui.kicker} style={{ marginTop: 0 }}>
+          Week {planWeek(today)} · kracht {strengthDone}/3 · volgende:
         </span>
-      )}
-    </div>
+        {nextKind ? (
+          <Link href={`/training/${SESSIONS[nextKind][0]}`} className={ui.pill}>
+            {next.label} · {next.day}
+          </Link>
+        ) : (
+          <span className={ui.pill}>
+            {next.label} · {next.day}
+          </span>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -68,8 +128,8 @@ export default function TrainingPage() {
         <span className={ui.kicker}>Fase 1 · techniek · 3 herhalingen over</span>
         <h1 className={ui.title}>Training</h1>
 
-        <Suspense fallback={<div style={{ height: 50 }} />}>
-          <NextUp />
+        <Suspense fallback={<div style={{ height: 120 }} />}>
+          <Week />
         </Suspense>
 
         <h2 className={ui.section}>Warming-up · 10 min</h2>
