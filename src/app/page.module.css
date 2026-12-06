@@ -1,0 +1,285 @@
+.screen {
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #1a1f20;
+  color: #fff;
+}
+
+.photo {
+  position: absolute;
+  left: 50%;
+  top: -18%;
+  width: max(100%, 560px);
+  height: 118%;
+  transform: translateX(-56%);
+  object-fit: cover;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 20, 21, 0.55) 0%,
+    rgba(16, 20, 21, 0) 38%,
+    rgba(16, 20, 21, 0) 52%,
+    rgba(16, 20, 21, 0.9) 100%
+  );
+}
+
+.content {
+  position: relative;
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.glass {
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.glassCircle {
+  composes: glass;
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.glassPill {
+  composes: glass;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 17px;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+}
+
+.headline {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-top: 30px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 38px;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+
+.titleMuted {
+  color: #9ba6a8;
+}
+
+.scoreBubble {
+  composes: glass;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 29px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.scoreValue {
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: 21px;
+  line-height: 1;
+}
+
+.scoreLabel {
+  font-size: 7.5px;
+  letter-spacing: 0.06em;
+  color: #c9d0d1;
+  margin-top: 2px;
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  margin: 18px -18px 0 0;
+  padding-right: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip {
+  composes: glass;
+  flex: none;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: #e4e8e9;
+  white-space: nowrap;
+}
+
+.chipLight {
+  flex: none;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 500;
+  background: #fff;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.spacer {
+  flex: 1;
+  min-height: 160px;
+}
+
+.notice {
+  composes: glass;
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card {
+  composes: glass;
+  min-height: 132px;
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.cardLabel {
+  font-size: 12px;
+}
+
+.cardValue {
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.cardValue small {
+  font-family: var(--font-body);
+  font-weight: 300;
+  font-size: 12px;
+  color: #c9d0d1;
+}
+
+.cardFoot {
+  font-size: 11px;
+  font-weight: 300;
+  color: #c9d0d1;
+}
+
+.slider {
+  position: relative;
+  height: 12px;
+}
+
+.sliderTrack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.15), #fff 80%, rgba(255, 255, 255, 0.4));
+}
+
+.sliderMarker {
+  position: absolute;
+  top: 5px;
+  width: 0;
+  height: 0;
+  margin-left: -6px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 9px solid #fff;
+}
+
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  height: 16px;
+}
+
+.tickOn,
+.tickOff {
+  width: 2px;
+  border-radius: 1px;
+  background: #fff;
+}
+
+.tickOff {
+  opacity: 0.3;
+}
+
+.nextUp {
+  margin-top: 14px;
+  height: 56px;
+  border-radius: 28px;
+  background: #fff;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.nextDay {
+  font-weight: 300;
+  color: var(--muted);
+}
+
+.sync {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 300;
+  color: #9ba6a8;
+}
+
+.loading {
+  opacity: 0.5;
+}

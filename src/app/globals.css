@@ -1,0 +1,30 @@
+:root {
+  --ink: #111415;
+  --paper: #ecedee;
+  --muted: #4a5052;
+  --glass: rgba(255, 255, 255, 0.13);
+  --glass-line: rgba(255, 255, 255, 0.22);
+  --font-body: "Inter Variable", Inter, system-ui, sans-serif;
+  --font-head: Oswald, "Inter Variable", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+}
