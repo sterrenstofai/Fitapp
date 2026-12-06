@@ -1,8 +1,11 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getDashboard } from "@/lib/data";
 import { PLAN, nextSession } from "@/lib/plan";
 import { dayKey, type Summary } from "@/lib/summary";
+import { TabBar } from "@/components/TabBar";
+import { SESSIONS, sessionFromLabel } from "@/lib/workouts";
 import styles from "./page.module.css";
 
 const nl = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 1 });
@@ -25,25 +28,28 @@ export default function Home() {
 
       <div className={styles.content}>
         <div className={styles.topbar}>
-          <span className={styles.glassCircle} aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <Link href="/lichaam" className={styles.glassCircle} aria-label="Lichaam">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
               <circle cx="12" cy="8" r="4" />
               <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
             </svg>
-          </span>
-          <span className={styles.glassPill}>Doel: sixpack</span>
-          <span className={styles.glassCircle} aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          </Link>
+          <Link href="/lichaam" className={styles.glassPill}>
+            Doel: sixpack
+          </Link>
+          <Link href="/training" className={styles.glassCircle} aria-label="Trainingsschema">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
               <rect x="4" y="5" width="16" height="15" rx="3" />
               <path d="M4 10h16M9 3v4M15 3v4" />
             </svg>
-          </span>
+          </Link>
         </div>
 
         <Suspense fallback={<DashboardSkeleton />}>
           <Dashboard />
         </Suspense>
       </div>
+      <TabBar active="vandaag" />
     </main>
   );
 }
@@ -110,15 +116,17 @@ function Stats({ s }: { s: Summary }) {
     s.weightDelta === null ? "" : ` ${s.weightDelta > 0 ? "▲" : s.weightDelta < 0 ? "▼" : "•"} ${nl.format(Math.abs(s.weightDelta))}`;
   return (
     <div className={styles.chips}>
-      <span className={styles.chipLight}>
+      <Link href="/training" className={styles.chipLight}>
         Kracht {s.strengthThisWeek}/{PLAN.strengthPerWeek}
-      </span>
-      <span className={styles.chip}>
+      </Link>
+      <Link href="/lichaam" className={styles.chip}>
         {fmt(s.weightAvg7, " kg")}
         {delta}
-      </span>
+      </Link>
       <span className={styles.chip}>{fmt(s.stepsToday)} stappen</span>
-      <span className={styles.chip}>{fmt(s.kcalToday)} kcal</span>
+      <Link href="/menu" className={styles.chip}>
+        {fmt(s.kcalToday)} kcal
+      </Link>
     </div>
   );
 }
@@ -131,7 +139,7 @@ function Cards({ s }: { s: Summary }) {
 
   return (
     <div className={styles.cards}>
-      <div className={styles.card}>
+      <Link href="/lichaam" className={styles.card}>
         <span className={styles.cardLabel}>Herstel</span>
         <div className={styles.slider}>
           <div className={styles.sliderTrack} />
@@ -144,8 +152,8 @@ function Cards({ s }: { s: Summary }) {
         <span className={styles.cardFoot}>
           HRV {fmt(s.hrv)} · rust {fmt(s.restingHr)} · slaap {fmt(s.sleepHours, " u")}
         </span>
-      </div>
-      <div className={styles.card}>
+      </Link>
+      <Link href="/menu" className={styles.card}>
         <span className={styles.cardLabel}>Eiwit vandaag</span>
         <div className={styles.ticks} aria-hidden="true">
           {Array.from({ length: ticks }, (_, i) => (
@@ -159,17 +167,21 @@ function Cards({ s }: { s: Summary }) {
         <span className={styles.cardFoot}>
           {fmt(s.kcalToday)} / {nl.format(PLAN.kcalGoal)} kcal
         </span>
-      </div>
+      </Link>
     </div>
   );
 }
 
 function NextUp({ label, day }: { label: string; day: string }) {
+  const session = sessionFromLabel(label);
   return (
-    <div className={styles.nextUp}>
+    <Link href={session ? `/training/${SESSIONS[session][0]}` : "/training"} className={styles.nextUp}>
       <span>{label}</span>
       <span className={styles.nextDay}>{day}</span>
-    </div>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </svg>
+    </Link>
   );
 }
 

@@ -33,7 +33,7 @@
   min-height: 100dvh;
   max-width: 480px;
   margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+  padding: max(16px, env(safe-area-inset-top)) 18px calc(96px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
 }
@@ -54,6 +54,7 @@
 
 .glassCircle {
   composes: glass;
+  color: #fff;
   width: 46px;
   height: 46px;
   border-radius: 23px;
@@ -64,6 +65,8 @@
 
 .glassPill {
   composes: glass;
+  color: #fff;
+  text-decoration: none;
   height: 34px;
   padding: 0 16px;
   border-radius: 17px;
@@ -129,6 +132,7 @@
 
 .chip {
   composes: glass;
+  text-decoration: none;
   flex: none;
   height: 40px;
   padding: 0 16px;
@@ -141,6 +145,7 @@
 }
 
 .chipLight {
+  text-decoration: none;
   flex: none;
   height: 40px;
   padding: 0 18px;
@@ -176,6 +181,8 @@
 
 .card {
   composes: glass;
+  color: #fff;
+  text-decoration: none;
   min-height: 132px;
   border-radius: 20px;
   padding: 14px;
@@ -254,6 +261,7 @@
 }
 
 .nextUp {
+  text-decoration: none;
   margin-top: 14px;
   height: 56px;
   border-radius: 28px;

@@ -1,7 +1,7 @@
 import "server-only";
 import { getDb } from "./db";
-import { ALL_METRIC_NAMES } from "./plan";
-import { summarize, type Sample, type Summary, type Workout } from "./summary";
+import { ALL_METRIC_NAMES, METRICS } from "./plan";
+import { dayKey, summarize, type Sample, type Summary, type Workout } from "./summary";
 
 export type Dashboard =
   | { status: "not-configured" }
@@ -62,4 +62,35 @@ export async function getDashboard(now: Date = new Date()): Promise<Dashboard> {
     summary: summarize(samples, workouts, now),
     lastSync,
   };
+}
+
+export type WeightPoint = { day: string; kg: number };
+
+/** Gewicht per dag (gemiddelde van die dag) over de laatste 60 dagen. */
+export async function getWeightSeries(now: Date = new Date()): Promise<WeightPoint[] | null> {
+  if (process.env.DEMO_MODE === "true") {
+    return Array.from({ length: 14 }, (_, i) => {
+      const d = new Date(now.getTime() - (13 - i) * 86_400_000);
+      return { day: dayKey(d), kg: Math.round((92 - i * 0.05 + Math.sin(i) * 0.25) * 10) / 10 };
+    });
+  }
+  const db = getDb();
+  if (!db) return null;
+  const since = new Date(now.getTime() - 60 * 86_400_000).toISOString();
+  try {
+    const rows = await db.sql<{ recorded_at: Date | string; qty: number; units: string | null }>`
+      select recorded_at, qty, units from metric_samples
+      where name = any(${[...METRICS.weight]}) and qty is not null and recorded_at >= ${since}
+      order by recorded_at asc`;
+    const byDay = new Map<string, number[]>();
+    for (const r of rows) {
+      const lb = (r.units ?? "").toLowerCase().startsWith("lb");
+      const kg = Number(r.qty) * (lb ? 0.45359237 : 1);
+      const k = dayKey(r.recorded_at instanceof Date ? r.recorded_at : new Date(r.recorded_at));
+      byDay.set(k, [...(byDay.get(k) ?? []), kg]);
+    }
+    return [...byDay].map(([day, v]) => ({ day, kg: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 }));
+  } catch {
+    return null;
+  }
 }
