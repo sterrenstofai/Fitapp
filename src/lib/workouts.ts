@@ -116,12 +116,38 @@ export const EXERCISES: Record<string, Exercise> = {
     muscles: "Grip · core · schouders",
     cues: ["Zware dumbbells naast je lichaam.", "Rechtop, schouders laag.", "Rustige, korte passen."],
   },
+  "lateral-raise": {
+    slug: "lateral-raise",
+    name: "Lateral raise aan de kabel",
+    sets: "3 × 12–15",
+    muscles: "Zijkant schouder · breedte",
+    cues: [
+      "Kabel laag, handvat in de hand aan de kant van de machine weg.",
+      "Arm licht gebogen, tot schouderhoogte, niet hoger.",
+      "Licht gewicht, langzaam omlaag in 2 tellen.",
+    ],
+    shoulder: "Alleen zonder pijn. Begin met 2 sets en het lichtste gewicht; knijpt het, dan stoppen en volgende keer lager heffen.",
+  },
 };
+
+/** Vanaf deze planweek komen de extra oefeningen voor breedte erbij. */
+export const WIDTH_FROM_WEEK = 5;
 
 export const SESSIONS: Record<"A" | "B", string[]> = {
   A: ["leg-press", "roemeense-deadlift", "dumbbell-bench-press", "seated-cable-row", "face-pull", "plank"],
   B: ["goblet-squat", "hip-thrust", "lat-pulldown", "chest-press", "dead-bug", "farmers-walk"],
 };
+
+/** De oefeningen van een sessie in een bepaalde planweek, met sets. Vanaf week 5: lateral raises en een extra set lat pulldown. */
+export function sessionExercises(session: "A" | "B", week: number): (Exercise & { added?: boolean })[] {
+  const list: (Exercise & { added?: boolean })[] = SESSIONS[session].map((slug) => ({ ...EXERCISES[slug] }));
+  if (week < WIDTH_FROM_WEEK) return list;
+  const lat = list.find((e) => e.slug === "lat-pulldown");
+  if (lat) lat.sets = "4 × 10–12";
+  const at = list.findIndex((e) => e.muscles === "Core");
+  list.splice(at < 0 ? list.length : at, 0, { ...EXERCISES["lateral-raise"], added: true });
+  return list;
+}
 
 export const WARMUP = [
   "5 minuten fiets of roeier, rustig",

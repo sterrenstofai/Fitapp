@@ -108,3 +108,16 @@ describe("weekoverzicht", () => {
     expect(weekOf("2027-01-21").map((d) => sessionForDay(d).kind)).toEqual(["rest", "B", "run", "A", "B", "rest", "rest"]);
   });
 });
+
+import { sessionExercises } from "./workouts";
+
+describe("breedte vanaf week 5", () => {
+  it("voegt lateral raises en een extra set lat pulldown toe", () => {
+    expect(sessionExercises("B", 4).map((e) => e.slug)).not.toContain("lateral-raise");
+    const b5 = sessionExercises("B", 5);
+    expect(b5.find((e) => e.slug === "lat-pulldown")?.sets).toBe("4 × 10–12");
+    expect(b5.map((e) => e.slug)).toEqual(["goblet-squat", "hip-thrust", "lat-pulldown", "chest-press", "lateral-raise", "dead-bug", "farmers-walk"]);
+    expect(sessionExercises("A", 5).map((e) => e.slug)).toEqual(["leg-press", "roemeense-deadlift", "dumbbell-bench-press", "seated-cable-row", "face-pull", "lateral-raise", "plank"]);
+    expect(sessionExercises("B", 4).find((e) => e.slug === "lat-pulldown")?.sets).toBe("3 × 10–12");
+  });
+});

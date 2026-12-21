@@ -5,7 +5,7 @@ import { SquatAnimation } from "@/components/SquatAnimation";
 import { CATEGORY_ORDER, WEEKDAYS, WEEK_MENU, dayTotals, formatNeeded, jumboSearchUrl, shoppingList, weekdayIndex, type Meal } from "@/lib/menu";
 import { PLAN, hasStarted, nextSession, planWeek, sessionForDay, weekOf, type DayPlan } from "@/lib/plan";
 import { dayKey } from "@/lib/summary";
-import { EXERCISES, SESSIONS, SHOULDER_RULES, WARMUP } from "@/lib/workouts";
+import { SHOULDER_RULES, WARMUP, sessionExercises } from "@/lib/workouts";
 import s from "./page.module.css";
 
 const nl = new Intl.NumberFormat("nl-NL");
@@ -30,19 +30,21 @@ function RunIcon() {
 
 /* ---------- Training ---------- */
 
-function ExerciseList({ session }: { session: "A" | "B" }) {
+function ExerciseList({ session, week }: { session: "A" | "B"; week: number }) {
   return (
     <ol className={s.list}>
-      {SESSIONS[session].map((slug, i) => {
-        const ex = EXERCISES[slug];
+      {sessionExercises(session, week).map((ex, i) => {
         return (
-          <li key={slug}>
+          <li key={ex.slug}>
             <details className={s.item}>
               <summary>
                 <span className={i === 0 ? s.badgeDark : s.badge}>{String(i + 1).padStart(2, "0")}</span>
                 <span>
                   <span className={s.rowTitle}>{ex.name}</span>
-                  <span className={s.rowSub}>{ex.muscles}</span>
+                  <span className={s.rowSub}>
+                    {ex.muscles}
+                    {ex.added ? " · nieuw vanaf week 5" : ""}
+                  </span>
                 </span>
                 <span className={s.rowSide}>{ex.sets}</span>
                 <Chevron />
@@ -105,11 +107,11 @@ function TrainingCard({ plan, today, first }: { plan: DayPlan; today: string; fi
             </details>
           </li>
         </ol>
-        <ExerciseList session={plan.kind} />
+        <ExerciseList session={plan.kind} week={planWeek(today)} />
         <p className={s.note}>
           {phase1
             ? "Fase 1 (week 1–4): techniek. 2–3 sets en nog 3 herhalingen over."
-            : "Fase 2: 3 sets, nog 1–2 herhalingen over. Haal je overal 12, ga dan iets zwaarder."}
+            : "Fase 2: 3 sets, nog 1–2 herhalingen over. Haal je overal 12, ga dan iets zwaarder. Lateral raises: licht houden, alleen zonder schouderpijn."}
         </p>
       </section>
     );
@@ -247,9 +249,9 @@ function WeekCard({ days, today }: { days: string[]; today: string }) {
                   <p className={s.subhead}>Training · {plan.label}</p>
                   {strength ? (
                     <div className={s.chips}>
-                      {SESSIONS[plan.kind as "A" | "B"].map((slug) => (
-                        <span key={slug} className={s.chip}>
-                          {EXERCISES[slug].name} · {EXERCISES[slug].sets}
+                      {sessionExercises(plan.kind as "A" | "B", planWeek(d)).map((ex) => (
+                        <span key={ex.slug} className={s.chip}>
+                          {ex.name} · {ex.sets}
                         </span>
                       ))}
                     </div>
