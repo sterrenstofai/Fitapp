@@ -31,9 +31,9 @@ export function planWeek(day: string): number {
 
 export type DayPlan = { kind: "A" | "B" | "run" | "rest"; label: string };
 
-/** Krachtdagen (0 = zondag): dinsdag, donderdag, zaterdag. Hardlopen op zondag. Maandag, woensdag en vrijdag rust. */
-const STRENGTH_DAYS = [2, 4, 6];
-const RUN_DAY = 0;
+/** Krachtdagen (0 = zondag): dinsdag, donderdag, vrijdag. Hardlopen op woensdag. Za, zo en ma rust. */
+const STRENGTH_DAYS = [2, 4, 5];
+const RUN_DAY = 3;
 
 /** Wat er op een kalenderdag op het schema staat: oneven weken A-B-A, even weken B-A-B. */
 export function sessionForDay(day: string): DayPlan {

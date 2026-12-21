@@ -53,13 +53,13 @@ De tabel `sync_log` laat per synchronisatie zien welke metrics binnenkwamen. Wij
 
 Eén dashboardpagina (telefoon en desktop), alles uitklapbaar:
 
-- **Training vandaag**: warming-up en de oefeningen van Kracht A of B, met uitleg, schoudertips en een animatie voor de goblet squat. Op rustdagen en zaterdag (hardlopen) een korte instructie.
+- **Training vandaag**: warming-up en de oefeningen van Kracht A of B, met uitleg, schoudertips en een animatie voor de goblet squat. Op rustdagen en woensdag (hardlopen) een korte instructie.
 - **Eten vandaag**: vijf maaltijden met grammen, kcal en eiwit.
 - **Deze week**: per dag de training en het menu.
 - **Boodschappen**: de hele week per afdeling, afvinken, geschatte kosten, Jumbo-zoeklinks.
 - **De basis**: opbouw, schouderregels, voeding en meten.
 
-Schema vanaf maandag 11 januari 2027: kracht op di/do/za (oneven weken A-B-A, even weken B-A-B), zondag hardlopen, ma/wo/vr rust, doelen en startdatum staan in `src/lib/plan.ts`; oefeningen in `src/lib/workouts.ts`; menu en prijzen in `src/lib/menu.ts`.
+Schema vanaf maandag 11 januari 2027: kracht op di/do/vr (oneven weken A-B-A, even weken B-A-B), woensdag hardlopen, za/zo/ma rust, doelen en startdatum staan in `src/lib/plan.ts`; oefeningen in `src/lib/workouts.ts`; menu en prijzen in `src/lib/menu.ts`.
 
 De koppeling met Health Auto Export (`/api/ingest`) staat nog in de code, maar het dashboard toont alleen het plan.
 
