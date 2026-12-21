@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dayKey, summarize, type Sample, type Workout } from "./summary";
 
-const now = new Date("2026-12-16T09:00:00Z"); // woensdag, week 2 van het plan
+const now = new Date("2026-12-16T09:00:00Z"); // een woensdag, vóór de start van het plan
 
 const s = (name: string, recorded_at: string, qty: number, units: string | null = null): Sample => ({
   name,
@@ -22,7 +22,7 @@ describe("summarize", () => {
     expect(r.hasData).toBe(false);
     expect(r.proteinToday).toBeNull();
     expect(r.recovery).toBeNull();
-    expect(r.weekNumber).toBe(2);
+    expect(r.weekNumber).toBe(1);
   });
 
   it("telt voeding van vandaag op en zet kJ om", () => {
@@ -79,17 +79,20 @@ import { nextSession, planWeek } from "./plan";
 
 describe("schema", () => {
   it("telt weken vanaf de startdatum", () => {
-    expect(planWeek("2026-12-06")).toBe(1);
-    expect(planWeek("2026-12-07")).toBe(1);
-    expect(planWeek("2026-12-14")).toBe(2);
+    expect(planWeek("2026-12-21")).toBe(1);
+    expect(planWeek("2027-01-11")).toBe(1);
+    expect(planWeek("2027-01-17")).toBe(1);
+    expect(planWeek("2027-01-18")).toBe(2);
   });
 
   it("weet welke training de volgende is", () => {
-    expect(nextSession("2026-12-06")).toEqual({ label: "Kracht A", day: "morgen" });
-    expect(nextSession("2026-12-09")).toEqual({ label: "Kracht B", day: "vandaag" });
-    expect(nextSession("2026-12-10")).toEqual({ label: "Kracht A", day: "morgen" });
-    expect(nextSession("2026-12-12")).toEqual({ label: "Hardlopen, rustig", day: "vandaag" });
-    expect(nextSession("2026-12-13")).toEqual({ label: "Kracht B", day: "morgen" });
+    expect(nextSession("2026-12-21")).toEqual({ label: "Kracht A", day: "dinsdag 12 januari" });
+    expect(nextSession("2027-01-11")).toEqual({ label: "Kracht A", day: "morgen" });
+    expect(nextSession("2027-01-12")).toEqual({ label: "Kracht A", day: "vandaag" });
+    expect(nextSession("2027-01-13")).toEqual({ label: "Kracht B", day: "morgen" });
+    expect(nextSession("2027-01-15")).toEqual({ label: "Kracht A", day: "morgen" });
+    expect(nextSession("2027-01-17")).toEqual({ label: "Hardlopen, rustig", day: "vandaag" });
+    expect(nextSession("2027-01-18")).toEqual({ label: "Kracht B", day: "morgen" });
   });
 });
 
@@ -97,10 +100,10 @@ import { sessionForDay, weekOf } from "./plan";
 
 describe("weekoverzicht", () => {
   it("geeft de dagen van maandag t/m zondag", () => {
-    expect(weekOf("2026-12-10")).toEqual(["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"]);
+    expect(weekOf("2027-01-14")).toEqual(["2027-01-11", "2027-01-12", "2027-01-13", "2027-01-14", "2027-01-15", "2027-01-16", "2027-01-17"]);
   });
   it("zet de juiste sessie op elke dag", () => {
-    expect(weekOf("2026-12-10").map((d) => sessionForDay(d).kind)).toEqual(["A", "rest", "B", "rest", "A", "run", "rest"]);
-    expect(weekOf("2026-12-14").map((d) => sessionForDay(d).kind)).toEqual(["B", "rest", "A", "rest", "B", "run", "rest"]);
+    expect(weekOf("2027-01-14").map((d) => sessionForDay(d).kind)).toEqual(["rest", "A", "rest", "B", "rest", "A", "run"]);
+    expect(weekOf("2027-01-21").map((d) => sessionForDay(d).kind)).toEqual(["rest", "B", "rest", "A", "rest", "B", "run"]);
   });
 });

@@ -1,7 +1,7 @@
 // Doelen uit het fitplan. Pas hier aan als het plan verandert.
 export const PLAN = {
   timeZone: "Europe/Amsterdam",
-  startDate: "2026-12-07", // maandag week 1
+  startDate: "2027-01-11", // maandag van week 1 (maandag is rustdag; eerste training dinsdag 12 januari)
   proteinGoalG: 160,
   kcalGoal: 2300,
   strengthPerWeek: 3,
@@ -31,15 +31,23 @@ export function planWeek(day: string): number {
 
 export type DayPlan = { kind: "A" | "B" | "run" | "rest"; label: string };
 
-/** Wat er op een kalenderdag op het schema staat: oneven weken A-B-A (ma, wo, vr), even weken B-A-B, zaterdag hardlopen. */
+/** Krachtdagen (0 = zondag): dinsdag, donderdag, zaterdag. Hardlopen op zondag. Maandag, woensdag en vrijdag rust. */
+const STRENGTH_DAYS = [2, 4, 6];
+const RUN_DAY = 0;
+
+/** Wat er op een kalenderdag op het schema staat: oneven weken A-B-A, even weken B-A-B. */
 export function sessionForDay(day: string): DayPlan {
   const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
   const odd = planWeek(day) % 2 === 1;
-  const strength: Record<number, "A" | "B"> = odd ? { 1: "A", 3: "B", 5: "A" } : { 1: "B", 3: "A", 5: "B" };
-  if (strength[dow]) return { kind: strength[dow], label: `Kracht ${strength[dow]}` };
-  if (dow === 6) return { kind: "run", label: "Hardlopen, rustig" };
+  const order: ("A" | "B")[] = odd ? ["A", "B", "A"] : ["B", "A", "B"];
+  const slot = STRENGTH_DAYS.indexOf(dow);
+  if (slot >= 0) return { kind: order[slot], label: `Kracht ${order[slot]}` };
+  if (dow === RUN_DAY) return { kind: "run", label: "Hardlopen, rustig" };
   return { kind: "rest", label: "Rust" };
 }
+
+/** Is het plan al begonnen op deze dag? */
+export const hasStarted = (day: string) => day >= PLAN.startDate;
 
 /** De zeven kalenderdagen (ma t/m zo) van de week waarin `day` valt. */
 export function weekOf(day: string): string[] {
@@ -52,16 +60,24 @@ export function weekOf(day: string): string[] {
   });
 }
 
-/** Volgende sessie (kracht of hardlopen) vanaf vandaag. */
+const dateFmt = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
+/** Volgende sessie (kracht of hardlopen) vanaf vandaag, of vanaf de start van het plan. */
 export function nextSession(today: string): { label: string; day: string } {
+  const from = hasStarted(today) ? today : PLAN.startDate;
   for (let i = 0; i < 8; i++) {
-    const d = new Date(`${today}T12:00:00Z`);
+    const d = new Date(`${from}T12:00:00Z`);
     d.setUTCDate(d.getUTCDate() + i);
     const key = d.toISOString().slice(0, 10);
     const plan = sessionForDay(key);
     if (plan.kind === "rest") continue;
-    const day = i === 0 ? "vandaag" : i === 1 ? "morgen" : DAYS[d.getUTCDay()];
+    const day =
+      key === today ? "vandaag" : daysBetween(today, key) === 1 ? "morgen" : daysBetween(today, key) < 7 ? DAYS[d.getUTCDay()] : dateFmt.format(d);
     return { label: plan.label, day };
   }
   return { label: "Rust", day: "vandaag" };
+}
+
+function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 }

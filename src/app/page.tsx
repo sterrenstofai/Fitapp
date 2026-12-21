@@ -3,13 +3,14 @@ import { connection } from "next/server";
 import { ShoppingChecklist, type ShoppingGroup } from "@/components/ShoppingChecklist";
 import { SquatAnimation } from "@/components/SquatAnimation";
 import { CATEGORY_ORDER, WEEKDAYS, WEEK_MENU, dayTotals, formatNeeded, jumboSearchUrl, shoppingList, weekdayIndex, type Meal } from "@/lib/menu";
-import { PLAN, nextSession, planWeek, sessionForDay, weekOf, type DayPlan } from "@/lib/plan";
+import { PLAN, hasStarted, nextSession, planWeek, sessionForDay, weekOf, type DayPlan } from "@/lib/plan";
 import { dayKey } from "@/lib/summary";
 import { EXERCISES, SESSIONS, SHOULDER_RULES, WARMUP } from "@/lib/workouts";
 import s from "./page.module.css";
 
 const nl = new Intl.NumberFormat("nl-NL");
 const dateFmt = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const longDate = (day: string) => dateFmt.format(new Date(`${day}T12:00:00Z`));
 
 function Chevron() {
   return (
@@ -71,16 +72,16 @@ function ExerciseList({ session }: { session: "A" | "B" }) {
   );
 }
 
-function TrainingCard({ plan, today }: { plan: DayPlan; today: string }) {
+function TrainingCard({ plan, today, first }: { plan: DayPlan; today: string; first?: string }) {
   if (plan.kind === "A" || plan.kind === "B") {
     const phase1 = planWeek(today) <= 4;
     return (
       <section className={s.card} aria-labelledby="training-vandaag">
         <div className={s.cardHead}>
           <h2 className={s.h2} id="training-vandaag">
-            Training · {plan.label}
+            {first ? "Eerste training" : "Training"} · {plan.label}
           </h2>
-          <span className={s.meta}>±55 min · 90 s rust tussen sets</span>
+          <span className={s.meta}>{first ? `${longDate(first)} · ±55 min` : "±55 min · 90 s rust tussen sets"}</span>
         </div>
         <ol className={s.list}>
           <li>
@@ -352,7 +353,30 @@ function BasicsCard() {
 /* ---------- Pagina ---------- */
 
 function Hero({ today, plan }: { today: string | null; plan: DayPlan | null }) {
-  const date = today ? dateFmt.format(new Date(`${today}T12:00:00Z`)) : "";
+  const date = today ? longDate(today) : "";
+  if (today && !hasStarted(today)) {
+    const days = Math.round((Date.parse(`${PLAN.startDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+    return (
+      <header className={s.hero}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className={s.photo} src="/hero.jpg" alt="" aria-hidden="true" />
+        <div className={s.scrim} />
+        <div className={s.heroInner}>
+          <div className={s.heroTop}>
+            <span className={s.glassPill}>Thijs Fit</span>
+            <span className={s.glassPill}>Nog {days} {days === 1 ? "dag" : "dagen"}</span>
+          </div>
+          <div>
+            <span className={s.kickerLight}>Vandaag is het {date}</span>
+            <h1 className={s.title}>
+              <span className={s.titleMuted}>Start · </span>
+              {longDate(PLAN.startDate)}
+            </h1>
+          </div>
+        </div>
+      </header>
+    );
+  }
   return (
     <header className={s.hero}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -378,15 +402,17 @@ function Hero({ today, plan }: { today: string | null; plan: DayPlan | null }) {
 async function Dashboard() {
   await connection();
   const today = dayKey(new Date());
-  const days = weekOf(today < PLAN.startDate ? PLAN.startDate : today);
-  const plan = sessionForDay(today);
+  const started = hasStarted(today);
+  const days = weekOf(started ? today : PLAN.startDate);
+  const first = started ? undefined : days.find((d) => sessionForDay(d).kind !== "rest");
+  const plan = sessionForDay(first ?? today);
 
   return (
     <>
       <Hero today={today} plan={plan} />
       <div className={s.content}>
         <div className={s.column}>
-          <TrainingCard plan={plan} today={today} />
+          <TrainingCard plan={plan} today={first ?? today} first={first} />
           <MenuCard idx={weekdayIndex(today)} />
         </div>
         <div className={s.column}>

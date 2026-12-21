@@ -59,7 +59,7 @@ Eén dashboardpagina (telefoon en desktop), alles uitklapbaar:
 - **Boodschappen**: de hele week per afdeling, afvinken, geschatte kosten, Jumbo-zoeklinks.
 - **De basis**: opbouw, schouderregels, voeding en meten.
 
-Schema (oneven weken A-B-A op ma/wo/vr, even weken B-A-B, zaterdag hardlopen), doelen en startdatum staan in `src/lib/plan.ts`; oefeningen in `src/lib/workouts.ts`; menu en prijzen in `src/lib/menu.ts`.
+Schema vanaf maandag 11 januari 2027: kracht op di/do/za (oneven weken A-B-A, even weken B-A-B), zondag hardlopen, ma/wo/vr rust, doelen en startdatum staan in `src/lib/plan.ts`; oefeningen in `src/lib/workouts.ts`; menu en prijzen in `src/lib/menu.ts`.
 
 De koppeling met Health Auto Export (`/api/ingest`) staat nog in de code, maar het dashboard toont alleen het plan.
 
