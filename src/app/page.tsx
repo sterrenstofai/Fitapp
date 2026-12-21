@@ -1,200 +1,410 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { getDashboard } from "@/lib/data";
-import { PLAN, nextSession } from "@/lib/plan";
-import { dayKey, type Summary } from "@/lib/summary";
-import { TabBar } from "@/components/TabBar";
-import { SESSIONS, sessionFromLabel } from "@/lib/workouts";
-import styles from "./page.module.css";
+import { ShoppingChecklist, type ShoppingGroup } from "@/components/ShoppingChecklist";
+import { SquatAnimation } from "@/components/SquatAnimation";
+import { CATEGORY_ORDER, WEEKDAYS, WEEK_MENU, dayTotals, formatNeeded, jumboSearchUrl, shoppingList, weekdayIndex, type Meal } from "@/lib/menu";
+import { PLAN, nextSession, planWeek, sessionForDay, weekOf, type DayPlan } from "@/lib/plan";
+import { dayKey } from "@/lib/summary";
+import { EXERCISES, SESSIONS, SHOULDER_RULES, WARMUP } from "@/lib/workouts";
+import s from "./page.module.css";
 
-const nl = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 1 });
-const fmt = (v: number | null, suffix = "") =>
-  v === null ? "—" : `${nl.format(v)}${suffix.replace(" ", "\u00a0")}`;
+const nl = new Intl.NumberFormat("nl-NL");
+const dateFmt = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
-const timeFmt = new Intl.DateTimeFormat("nl-NL", {
-  timeZone: PLAN.timeZone,
-  weekday: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-export default function Home() {
+function Chevron() {
   return (
-    <main className={styles.screen}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={styles.photo} src="/hero.jpg" alt="" aria-hidden="true" />
-      <div className={styles.scrim} />
+    <svg className={s.chevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M9 5l7 7-7 7" />
+    </svg>
+  );
+}
 
-      <div className={styles.content}>
-        <div className={styles.topbar}>
-          <Link href="/lichaam" className={styles.glassCircle} aria-label="Lichaam">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
-            </svg>
-          </Link>
-          <Link href="/lichaam" className={styles.glassPill}>
-            Doel: sixpack
-          </Link>
-          <Link href="/training" className={styles.glassCircle} aria-label="Trainingsschema">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <rect x="4" y="5" width="16" height="15" rx="3" />
-              <path d="M4 10h16M9 3v4M15 3v4" />
-            </svg>
-          </Link>
+function RunIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M13 4a1 1 0 1 0 2 0 1 1 0 0 0-2 0M7 21l3-6 3 2 2-5 4 2M9 10l3-3 4 2" />
+    </svg>
+  );
+}
+
+/* ---------- Training ---------- */
+
+function ExerciseList({ session }: { session: "A" | "B" }) {
+  return (
+    <ol className={s.list}>
+      {SESSIONS[session].map((slug, i) => {
+        const ex = EXERCISES[slug];
+        return (
+          <li key={slug}>
+            <details className={s.item}>
+              <summary>
+                <span className={i === 0 ? s.badgeDark : s.badge}>{String(i + 1).padStart(2, "0")}</span>
+                <span>
+                  <span className={s.rowTitle}>{ex.name}</span>
+                  <span className={s.rowSub}>{ex.muscles}</span>
+                </span>
+                <span className={s.rowSide}>{ex.sets}</span>
+                <Chevron />
+              </summary>
+              <div className={s.body}>
+                <ol className={s.cues}>
+                  {ex.cues.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ol>
+                {ex.shoulder && (
+                  <p className={s.tip}>
+                    <strong>Schouder:</strong> {ex.shoulder}
+                  </p>
+                )}
+                {ex.animated && (
+                  <figure className={s.anim}>
+                    <SquatAnimation />
+                  </figure>
+                )}
+              </div>
+            </details>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function TrainingCard({ plan, today }: { plan: DayPlan; today: string }) {
+  if (plan.kind === "A" || plan.kind === "B") {
+    const phase1 = planWeek(today) <= 4;
+    return (
+      <section className={s.card} aria-labelledby="training-vandaag">
+        <div className={s.cardHead}>
+          <h2 className={s.h2} id="training-vandaag">
+            Training · {plan.label}
+          </h2>
+          <span className={s.meta}>±55 min · 90 s rust tussen sets</span>
         </div>
-
-        <Suspense fallback={<DashboardSkeleton />}>
-          <Dashboard />
-        </Suspense>
+        <ol className={s.list}>
+          <li>
+            <details className={s.item}>
+              <summary>
+                <span className={s.badgeEmpty}>0</span>
+                <span>
+                  <span className={s.rowTitle}>Warming-up</span>
+                  <span className={s.rowSub}>10 minuten</span>
+                </span>
+                <span />
+                <Chevron />
+              </summary>
+              <div className={s.body}>
+                <ol className={s.cues}>
+                  {WARMUP.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ol>
+              </div>
+            </details>
+          </li>
+        </ol>
+        <ExerciseList session={plan.kind} />
+        <p className={s.note}>
+          {phase1
+            ? "Fase 1 (week 1–4): techniek. 2–3 sets en nog 3 herhalingen over."
+            : "Fase 2: 3 sets, nog 1–2 herhalingen over. Haal je overal 12, ga dan iets zwaarder."}
+        </p>
+      </section>
+    );
+  }
+  const next = nextSession(today);
+  return (
+    <section className={s.card} aria-labelledby="training-vandaag">
+      <div className={s.cardHead}>
+        <h2 className={s.h2} id="training-vandaag">
+          Vandaag · {plan.kind === "run" ? "Hardlopen" : "Rust"}
+        </h2>
       </div>
-      <TabBar active="vandaag" />
-    </main>
+      <div className={s.rest}>
+        {plan.kind === "run" ? (
+          <>
+            <span className={s.badgeDark}>
+              <RunIcon />
+            </span>
+            <span>Rustig tempo, je moet kunnen praten. 30–40 minuten of je vaste 5 km. In het donker: hesje of lampje.</span>
+          </>
+        ) : (
+          <>
+            <span className={s.badgeEmpty} />
+            <span>
+              Rustdag. Een wandeling is prima. Volgende: <strong>{next.label}</strong>, {next.day}.
+            </span>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Eten ---------- */
+
+function MealRows({ meals }: { meals: Meal[] }) {
+  return (
+    <ol className={s.list}>
+      {meals.map((m) => (
+        <li key={m.slot}>
+          <details className={s.item}>
+            <summary>
+              <span className={s.badge} style={{ fontFamily: "var(--font-body)", fontSize: 11 }}>
+                {m.time}
+              </span>
+              <span>
+                <span className={s.rowTitle}>{m.name}</span>
+                <span className={s.rowSub}>{m.slot}</span>
+              </span>
+              <span className={s.rowSide}>
+                {m.kcal}
+                <small>{m.protein} g eiwit</small>
+              </span>
+              <Chevron />
+            </summary>
+            <div className={s.body}>
+              <div className={s.chips}>
+                {m.ingredients.map((it) => (
+                  <span key={it.label} className={s.chip}>
+                    {it.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </details>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function MenuCard({ idx }: { idx: number }) {
+  const meals = WEEK_MENU[idx];
+  const t = dayTotals(meals);
+  return (
+    <section className={s.card} aria-labelledby="eten-vandaag">
+      <div className={s.cardHead}>
+        <h2 className={s.h2} id="eten-vandaag">
+          Eten vandaag
+        </h2>
+        <span className={s.meta}>
+          ±{nl.format(t.kcal)} kcal · {t.protein} g eiwit
+        </span>
+      </div>
+      <MealRows meals={meals} />
+      <p className={s.note}>
+        Rijst, pasta en mie weeg je droog. Doel: ±{nl.format(PLAN.kcalGoal)} kcal en {PLAN.proteinGoalG} g eiwit per dag.
+      </p>
+    </section>
+  );
+}
+
+/* ---------- Week ---------- */
+
+const SHORT = ["ma", "di", "wo", "do", "vr", "za", "zo"];
+
+function WeekCard({ days, today }: { days: string[]; today: string }) {
+  return (
+    <section className={s.card} aria-labelledby="deze-week">
+      <div className={s.cardHead}>
+        <h2 className={s.h2} id="deze-week">
+          Deze week
+        </h2>
+        <span className={s.meta}>Week {planWeek(days[0])} · tik een dag open</span>
+      </div>
+      <ol className={s.list}>
+        {days.map((d, i) => {
+          const plan = sessionForDay(d);
+          const meals = WEEK_MENU[i];
+          const dinner = meals.find((m) => m.slot === "Diner");
+          const isToday = d === today;
+          const strength = plan.kind === "A" || plan.kind === "B";
+          return (
+            <li key={d}>
+              <details className={`${s.item} ${isToday ? s.today : ""}`}>
+                <summary>
+                  <span className={strength ? s.badgeDark : plan.kind === "run" ? s.badge : s.badgeEmpty} aria-hidden="true">
+                    {strength ? plan.kind : plan.kind === "run" ? <RunIcon /> : ""}
+                  </span>
+                  <span>
+                    <span className={s.rowTitle}>
+                      {WEEKDAYS[i]}
+                      {isToday ? " · vandaag" : ""}
+                    </span>
+                    <span className={s.rowSub}>
+                      {plan.label} · diner: {dinner?.name}
+                    </span>
+                  </span>
+                  <span className={s.rowSide} style={{ fontFamily: "var(--font-body)", fontSize: 12, fontWeight: 400, color: "#4a5052" }}>
+                    {SHORT[i]} {Number(d.slice(8))}
+                  </span>
+                  <Chevron />
+                </summary>
+                <div className={s.body} style={{ paddingLeft: 0 }}>
+                  <p className={s.subhead}>Training · {plan.label}</p>
+                  {strength ? (
+                    <div className={s.chips}>
+                      {SESSIONS[plan.kind as "A" | "B"].map((slug) => (
+                        <span key={slug} className={s.chip}>
+                          {EXERCISES[slug].name} · {EXERCISES[slug].sets}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span style={{ fontSize: 13, color: "#4a5052" }}>{plan.kind === "run" ? "30–40 min rustig hardlopen" : "Rust of wandelen"}</span>
+                  )}
+                  <p className={s.subhead}>Eten · ±{nl.format(dayTotals(meals).kcal)} kcal</p>
+                  <MealRows meals={meals} />
+                </div>
+              </details>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/* ---------- Boodschappen en basis ---------- */
+
+function ShoppingCard() {
+  const items = shoppingList();
+  const groups: ShoppingGroup[] = CATEGORY_ORDER.map((category) => ({
+    category,
+    rows: items
+      .filter((it) => it.product.category === category)
+      .sort((a, b) => a.product.name.localeCompare(b.product.name, "nl"))
+      .map((it) => ({
+        id: it.id,
+        name: it.product.name,
+        detail: `${it.packs} × ${it.product.packLabel} · ${formatNeeded(it)}`,
+        cost: it.cost,
+        url: jumboSearchUrl(it.product.search),
+        pantry: category === "Voorraad",
+      })),
+  })).filter((g) => g.rows.length > 0);
+
+  return (
+    <section className={s.card}>
+      <details className={s.section}>
+        <summary>
+          <span>
+            <span className={s.h2}>Boodschappen</span>
+            <span className={s.rowSub}>Voor de hele week · per afdeling · afvinken</span>
+          </span>
+          <Chevron />
+        </summary>
+        <div className={s.sectionBody}>
+          <ShoppingChecklist groups={groups} />
+          <p className={s.note}>Prijzen zijn schattingen; aanbiedingen en huismerk maken het vaak goedkoper.</p>
+        </div>
+      </details>
+    </section>
+  );
+}
+
+function BasicsCard() {
+  return (
+    <section className={s.card}>
+      <details className={s.section}>
+        <summary>
+          <span>
+            <span className={s.h2}>De basis</span>
+            <span className={s.rowSub}>Opbouw, schouder, eten en je doel</span>
+          </span>
+          <Chevron />
+        </summary>
+        <div className={s.sectionBody} style={{ fontSize: 14, lineHeight: 1.5 }}>
+          <p className={s.subhead}>Opbouw</p>
+          <ul className={s.cues}>
+            <li>Week 1–4: techniek. 2–3 sets van 10–12, nog 3 herhalingen over.</li>
+            <li>Week 5–12: 3 sets van 8–12, nog 1–2 over. Haal je overal 12, ga dan iets zwaarder en terug naar 8.</li>
+            <li>Elke 6–8 weken een lichte week met de helft van de sets.</li>
+          </ul>
+          <p className={s.subhead}>Schouder</p>
+          <ul className={s.cues}>
+            {SHOULDER_RULES.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+          <p className={s.subhead}>Eten</p>
+          <ul className={s.cues}>
+            <li>
+              ±{nl.format(PLAN.kcalGoal)} kcal en {PLAN.proteinGoalG} g eiwit per dag, eiwit verspreid over 3–4 momenten.
+            </li>
+            <li>0,5–0,75 kg per week eraf. Gaat het sneller, eet iets meer. Twee weken niets, eet 150–200 kcal minder.</li>
+            <li>Slaap 7+ uur. Alcohol, frisdrank en snacks zijn de makkelijkste winst.</li>
+          </ul>
+          <p className={s.subhead}>Meten</p>
+          <ul className={s.cues}>
+            <li>Elke ochtend wegen en naar het weekgemiddelde kijken.</li>
+            <li>Elke week je taille meten op navelhoogte.</li>
+            <li>Zichtbare buikspieren vragen grofweg 10–12% vet. Reken in maanden, niet in weken.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+  );
+}
+
+/* ---------- Pagina ---------- */
+
+function Hero({ today, plan }: { today: string | null; plan: DayPlan | null }) {
+  const date = today ? dateFmt.format(new Date(`${today}T12:00:00Z`)) : "";
+  return (
+    <header className={s.hero}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={s.photo} src="/hero.jpg" alt="" aria-hidden="true" />
+      <div className={s.scrim} />
+      <div className={s.heroInner}>
+        <div className={s.heroTop}>
+          <span className={s.glassPill}>Thijs Fit</span>
+          <span className={s.glassPill}>Doel: sixpack</span>
+        </div>
+        <div>
+          <span className={s.kickerLight}>{date}</span>
+          <h1 className={s.title}>
+            <span className={s.titleMuted}>Week {today ? planWeek(today) : "–"} · </span>
+            {plan ? (plan.kind === "rest" ? "Rustdag" : plan.label) : "Bouw je basis"}
+          </h1>
+        </div>
+      </div>
+    </header>
   );
 }
 
 async function Dashboard() {
   await connection();
-  const now = new Date();
-  const result = await getDashboard(now);
-  const next = nextSession(dayKey(now));
+  const today = dayKey(new Date());
+  const days = weekOf(today < PLAN.startDate ? PLAN.startDate : today);
+  const plan = sessionForDay(today);
 
-  if (result.status !== "ok") {
-    return (
-      <>
-        <Headline week={null} recovery={null} />
-        <div className={styles.spacer} />
-        <p className={styles.notice}>
-          {result.status === "not-configured"
-            ? "De database is nog niet gekoppeld. Die maakt Netlify aan bij de eerste deploy."
-            : `Kon de data niet laden: ${result.message}`}
-        </p>
-        <NextUp label={next.label} day={next.day} />
-      </>
-    );
-  }
-
-  const s = result.summary;
   return (
     <>
-      <Headline week={s.weekNumber} recovery={s.recovery} />
-      <Stats s={s} />
-      <div className={styles.spacer} />
-      {!s.hasData && (
-        <p className={styles.notice}>
-          Nog geen data binnen. Zet in Health Auto Export de REST API-automatisering aan (zie README).
-        </p>
-      )}
-      <Cards s={s} />
-      <NextUp label={next.label} day={next.day} />
-      <p className={styles.sync}>
-        {result.lastSync ? `Laatste sync ${timeFmt.format(new Date(result.lastSync))}` : "Nog niet gesynchroniseerd"}
-      </p>
+      <Hero today={today} plan={plan} />
+      <div className={s.content}>
+        <div className={s.column}>
+          <TrainingCard plan={plan} today={today} />
+          <MenuCard idx={weekdayIndex(today)} />
+        </div>
+        <div className={s.column}>
+          <WeekCard days={days} today={today} />
+          <ShoppingCard />
+          <BasicsCard />
+        </div>
+      </div>
     </>
   );
 }
 
-function Headline({ week, recovery }: { week: number | null; recovery: number | null }) {
+export default function Home() {
   return (
-    <div className={styles.headline}>
-      <h1 className={styles.title}>
-        <span className={styles.titleMuted}>Week {week ?? "–"}</span>
-        <br />
-        Bouw je basis.
-      </h1>
-      <div className={styles.scoreBubble} aria-label={recovery === null ? "Nog geen herstelscore" : `Herstelscore ${recovery}`}>
-        <span className={styles.scoreValue}>{recovery ?? "—"}</span>
-        <span className={styles.scoreLabel}>HERSTEL</span>
-      </div>
-    </div>
-  );
-}
-
-function Stats({ s }: { s: Summary }) {
-  const delta =
-    s.weightDelta === null ? "" : ` ${s.weightDelta > 0 ? "▲" : s.weightDelta < 0 ? "▼" : "•"} ${nl.format(Math.abs(s.weightDelta))}`;
-  return (
-    <div className={styles.chips}>
-      <Link href="/training" className={styles.chipLight}>
-        Kracht {s.strengthThisWeek}/{PLAN.strengthPerWeek}
-      </Link>
-      <Link href="/lichaam" className={styles.chip}>
-        {fmt(s.weightAvg7, " kg")}
-        {delta}
-      </Link>
-      <span className={styles.chip}>{fmt(s.stepsToday)} stappen</span>
-      <Link href="/menu" className={styles.chip}>
-        {fmt(s.kcalToday)} kcal
-      </Link>
-    </div>
-  );
-}
-
-function Cards({ s }: { s: Summary }) {
-  const recoveryPos = s.recovery === null ? null : Math.min(98, Math.max(2, s.recovery));
-  const proteinShare = s.proteinToday === null ? 0 : Math.min(1, s.proteinToday / PLAN.proteinGoalG);
-  const ticks = 27;
-  const filled = Math.round(proteinShare * ticks);
-
-  return (
-    <div className={styles.cards}>
-      <Link href="/lichaam" className={styles.card}>
-        <span className={styles.cardLabel}>Herstel</span>
-        <div className={styles.slider}>
-          <div className={styles.sliderTrack} />
-          {recoveryPos !== null && <div className={styles.sliderMarker} style={{ left: `${recoveryPos}%` }} />}
-        </div>
-        <span className={styles.cardValue}>
-          {s.recovery ?? "—"}
-          <small> /100</small>
-        </span>
-        <span className={styles.cardFoot}>
-          HRV {fmt(s.hrv)} · rust {fmt(s.restingHr)} · slaap {fmt(s.sleepHours, " u")}
-        </span>
-      </Link>
-      <Link href="/menu" className={styles.card}>
-        <span className={styles.cardLabel}>Eiwit vandaag</span>
-        <div className={styles.ticks} aria-hidden="true">
-          {Array.from({ length: ticks }, (_, i) => (
-            <span key={i} className={i < filled ? styles.tickOn : styles.tickOff} />
-          ))}
-        </div>
-        <span className={styles.cardValue}>
-          {fmt(s.proteinToday)}
-          <small>/{PLAN.proteinGoalG} g</small>
-        </span>
-        <span className={styles.cardFoot}>
-          {fmt(s.kcalToday)} / {nl.format(PLAN.kcalGoal)} kcal
-        </span>
-      </Link>
-    </div>
-  );
-}
-
-function NextUp({ label, day }: { label: string; day: string }) {
-  const session = sessionFromLabel(label);
-  return (
-    <Link href={session ? `/training/${SESSIONS[session][0]}` : "/training"} className={styles.nextUp}>
-      <span>{label}</span>
-      <span className={styles.nextDay}>{day}</span>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-        <path d="M5 12h14M13 6l6 6-6 6" />
-      </svg>
-    </Link>
-  );
-}
-
-function DashboardSkeleton() {
-  return (
-    <>
-      <Headline week={null} recovery={null} />
-      <div className={styles.spacer} />
-      <div className={styles.cards}>
-        <div className={`${styles.card} ${styles.loading}`} />
-        <div className={`${styles.card} ${styles.loading}`} />
-      </div>
-      <div className={`${styles.nextUp} ${styles.loading}`} />
-    </>
+    <main className={s.page}>
+      <Suspense fallback={<Hero today={null} plan={null} />}>
+        <Dashboard />
+      </Suspense>
+    </main>
   );
 }

@@ -51,12 +51,17 @@ De tabel `sync_log` laat per synchronisatie zien welke metrics binnenkwamen. Wij
 
 ## Wat de app laat zien
 
-- **Herstel** (0–100): je HRV van vandaag tegenover je eigen gemiddelde van 30 dagen, bijgestuurd met je slaap. Een eigen schatting, geen medische maat.
-- **Eiwit en kcal vandaag** uit MyFitnessPal.
-- **Gewicht**: gemiddelde van 7 dagen en het verschil met de week ervoor.
-- **Krachttrainingen deze week** en je volgende sessie volgens het schema (oneven weken A-B-A, even weken B-A-B, zaterdag hardlopen).
+Eén dashboardpagina (telefoon en desktop), alles uitklapbaar:
 
-Doelen en startdatum staan in `src/lib/plan.ts`.
+- **Training vandaag**: warming-up en de oefeningen van Kracht A of B, met uitleg, schoudertips en een animatie voor de goblet squat. Op rustdagen en zaterdag (hardlopen) een korte instructie.
+- **Eten vandaag**: vijf maaltijden met grammen, kcal en eiwit.
+- **Deze week**: per dag de training en het menu.
+- **Boodschappen**: de hele week per afdeling, afvinken, geschatte kosten, Jumbo-zoeklinks.
+- **De basis**: opbouw, schouderregels, voeding en meten.
+
+Schema (oneven weken A-B-A op ma/wo/vr, even weken B-A-B, zaterdag hardlopen), doelen en startdatum staan in `src/lib/plan.ts`; oefeningen in `src/lib/workouts.ts`; menu en prijzen in `src/lib/menu.ts`.
+
+De koppeling met Health Auto Export (`/api/ingest`) staat nog in de code, maar het dashboard toont alleen het plan.
 
 ## Ontwikkelen
 
