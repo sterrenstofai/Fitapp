@@ -89,10 +89,10 @@ describe("schema", () => {
     expect(nextSession("2026-12-21")).toEqual({ label: "Kracht A", day: "dinsdag 12 januari" });
     expect(nextSession("2027-01-11")).toEqual({ label: "Kracht A", day: "morgen" });
     expect(nextSession("2027-01-12")).toEqual({ label: "Kracht A", day: "vandaag" });
-    expect(nextSession("2027-01-13")).toEqual({ label: "Hardlopen, rustig", day: "vandaag" });
+    expect(nextSession("2027-01-13")).toEqual({ label: "Korte run", day: "vandaag" });
     expect(nextSession("2027-01-14")).toEqual({ label: "Kracht B", day: "vandaag" });
     expect(nextSession("2027-01-15")).toEqual({ label: "Kracht A", day: "vandaag" });
-    expect(nextSession("2027-01-16")).toEqual({ label: "Kracht B", day: "dinsdag" });
+    expect(nextSession("2027-01-16")).toEqual({ label: "Lange run", day: "morgen" });
     expect(nextSession("2027-01-18")).toEqual({ label: "Kracht B", day: "morgen" });
   });
 });
@@ -104,8 +104,8 @@ describe("weekoverzicht", () => {
     expect(weekOf("2027-01-14")).toEqual(["2027-01-11", "2027-01-12", "2027-01-13", "2027-01-14", "2027-01-15", "2027-01-16", "2027-01-17"]);
   });
   it("zet de juiste sessie op elke dag", () => {
-    expect(weekOf("2027-01-14").map((d) => sessionForDay(d).kind)).toEqual(["rest", "A", "run", "B", "A", "rest", "rest"]);
-    expect(weekOf("2027-01-21").map((d) => sessionForDay(d).kind)).toEqual(["rest", "B", "run", "A", "B", "rest", "rest"]);
+    expect(weekOf("2027-01-14").map((d) => sessionForDay(d).kind)).toEqual(["rest", "A", "run", "B", "A", "rest", "run"]);
+    expect(weekOf("2027-01-21").map((d) => sessionForDay(d).kind)).toEqual(["rest", "B", "run", "A", "B", "rest", "run"]);
   });
 });
 
@@ -119,5 +119,17 @@ describe("breedte vanaf week 5", () => {
     expect(b5.map((e) => e.slug)).toEqual(["goblet-squat", "hip-thrust", "lat-pulldown", "chest-press", "lateral-raise", "dead-bug", "farmers-walk"]);
     expect(sessionExercises("A", 5).map((e) => e.slug)).toEqual(["leg-press", "roemeense-deadlift", "dumbbell-bench-press", "seated-cable-row", "face-pull", "lateral-raise", "plank"]);
     expect(sessionExercises("B", 4).find((e) => e.slug === "lat-pulldown")?.sets).toBe("3 × 10–12");
+  });
+});
+
+import { runKm } from "./plan";
+
+describe("hardloopopbouw", () => {
+  it("geeft km voor woensdag en zondag", () => {
+    expect(runKm("2027-01-13")).toBe(3);
+    expect(runKm("2027-01-17")).toBe(4);
+    expect(runKm("2027-01-12")).toBeNull();
+    expect(runKm("2027-04-04")).toBe(6); // week 12, lichte week
+    expect(runKm("2027-04-11")).toBe(9); // na week 12
   });
 });

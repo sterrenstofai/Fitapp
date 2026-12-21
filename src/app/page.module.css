@@ -338,3 +338,38 @@
 .sectionBody {
   margin-top: 14px;
 }
+
+.badgeDone {
+  composes: badge;
+  background: #1f7a4d;
+  border-color: #1f7a4d;
+  color: #fff;
+}
+
+.howto {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.howto strong {
+  color: var(--ink);
+}
+
+.video {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 9px 14px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}

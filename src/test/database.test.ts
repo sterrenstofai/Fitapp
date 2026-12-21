@@ -70,3 +70,39 @@ describe("ingest + dashboard", () => {
     expect(result.lastSync).not.toBeNull();
   });
 });
+
+describe("logboek", () => {
+  const post = async (body: object) => {
+    const { POST } = await import("@/app/api/log/route");
+    return POST(new Request("http://x/api/log", { method: "POST", body: JSON.stringify(body) }));
+  };
+  const get = async (day: string) => {
+    const { GET } = await import("@/app/api/log/route");
+    return (await GET(new Request(`http://x/api/log?day=${day}`))).json();
+  };
+
+  it("weigert ongeldige invoer", async () => {
+    expect((await post({ kind: "set", day: "2027-01-12", exercise: "bestaat-niet", set: 1, done: true })).status).toBe(400);
+    expect((await post({ kind: "weight", day: "12-01-2027", exercise: "leg-press", kg: 50 })).status).toBe(400);
+    expect((await post({ kind: "food", day: "2027-01-12", kcal: -5, protein: 100 })).status).toBe(400);
+  });
+
+  it("bewaart sets, kilo's en eten en geeft de vorige keer terug", async () => {
+    expect((await post({ kind: "weight", day: "2027-01-12", exercise: "leg-press", kg: 50 })).status).toBe(200);
+    await post({ kind: "set", day: "2027-01-15", exercise: "leg-press", set: 1, done: true });
+    await post({ kind: "set", day: "2027-01-15", exercise: "leg-press", set: 2, done: true });
+    await post({ kind: "set", day: "2027-01-15", exercise: "leg-press", set: 2, done: false });
+    await post({ kind: "weight", day: "2027-01-15", exercise: "leg-press", kg: 52.5 });
+    await post({ kind: "food", day: "2027-01-15", kcal: 2240, protein: 158 });
+
+    const d = await get("2027-01-15");
+    expect(d.ok).toBe(true);
+    expect(d.log.sets).toEqual({ "leg-press": [1] });
+    expect(d.log.weights).toEqual({ "leg-press": 52.5 });
+    expect(d.log.last).toEqual({ "leg-press": { kg: 50, day: "2027-01-12" } });
+    expect(d.log.food).toEqual({ kcal: 2240, protein: 158 });
+
+    await post({ kind: "weight", day: "2027-01-15", exercise: "leg-press", kg: null });
+    expect((await get("2027-01-15")).log.weights).toEqual({});
+  });
+});

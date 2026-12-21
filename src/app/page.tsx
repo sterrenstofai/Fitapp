@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { ExerciseBadge, ExerciseLog, FoodLog, LogProvider } from "@/components/Log";
 import { ShoppingChecklist, type ShoppingGroup } from "@/components/ShoppingChecklist";
 import { SquatAnimation } from "@/components/SquatAnimation";
 import { CATEGORY_ORDER, WEEKDAYS, WEEK_MENU, dayTotals, formatNeeded, jumboSearchUrl, shoppingList, weekdayIndex, type Meal } from "@/lib/menu";
-import { PLAN, hasStarted, nextSession, planWeek, sessionForDay, weekOf, type DayPlan } from "@/lib/plan";
+import { PLAN, hasStarted, nextSession, planWeek, runKm, sessionForDay, weekOf, type DayPlan } from "@/lib/plan";
 import { dayKey } from "@/lib/summary";
-import { SHOULDER_RULES, WARMUP, sessionExercises } from "@/lib/workouts";
+import { SHOULDER_RULES, WARMUP, sessionExercises, setCount, videoUrl } from "@/lib/workouts";
 import s from "./page.module.css";
 
 const nl = new Intl.NumberFormat("nl-NL");
@@ -34,11 +35,18 @@ function ExerciseList({ session, week }: { session: "A" | "B"; week: number }) {
   return (
     <ol className={s.list}>
       {sessionExercises(session, week).map((ex, i) => {
+        const sets = setCount(ex.sets);
         return (
           <li key={ex.slug}>
             <details className={s.item}>
               <summary>
-                <span className={i === 0 ? s.badgeDark : s.badge}>{String(i + 1).padStart(2, "0")}</span>
+                <ExerciseBadge
+                  exercise={ex.slug}
+                  sets={sets}
+                  label={String(i + 1).padStart(2, "0")}
+                  className={i === 0 ? s.badgeDark : s.badge}
+                  doneClassName={s.badgeDone}
+                />
                 <span>
                   <span className={s.rowTitle}>{ex.name}</span>
                   <span className={s.rowSub}>
@@ -50,6 +58,8 @@ function ExerciseList({ session, week }: { session: "A" | "B"; week: number }) {
                 <Chevron />
               </summary>
               <div className={s.body}>
+                <ExerciseLog exercise={ex.slug} sets={sets} start={ex.start} bodyweight={ex.start.startsWith("Eigen")} />
+                <p className={s.subhead}>Zo doe je het</p>
                 <ol className={s.cues}>
                   {ex.cues.map((c) => (
                     <li key={c}>{c}</li>
@@ -65,6 +75,9 @@ function ExerciseList({ session, week }: { session: "A" | "B"; week: number }) {
                     <SquatAnimation />
                   </figure>
                 )}
+                <a className={s.video} href={videoUrl(ex)} target="_blank" rel="noopener noreferrer">
+                  <span aria-hidden="true">▶</span> Voorbeelden op YouTube Shorts
+                </a>
               </div>
             </details>
           </li>
@@ -85,6 +98,12 @@ function TrainingCard({ plan, today, first }: { plan: DayPlan; today: string; fi
           </h2>
           <span className={s.meta}>{first ? `${longDate(first)} · ±55 min` : "±55 min · 90 s rust tussen sets"}</span>
         </div>
+        <p className={s.howto}>
+          <strong>3 × 10–12</strong> betekent 3 sets van 10 tot 12 herhalingen. Eén herhaling is de beweging één keer heen en terug. Een set is
+          zo&apos;n reeks achter elkaar; daarna 90 seconden rust. Kies een gewicht waarbij je na de laatste herhaling nog 3 had gekund. Tik een
+          oefening open om sets af te vinken en je kilo&apos;s in te vullen.
+        </p>
+        <LogProvider day={today}>
         <ol className={s.list}>
           <li>
             <details className={s.item}>
@@ -108,6 +127,7 @@ function TrainingCard({ plan, today, first }: { plan: DayPlan; today: string; fi
           </li>
         </ol>
         <ExerciseList session={plan.kind} week={planWeek(today)} />
+        </LogProvider>
         <p className={s.note}>
           {phase1
             ? "Fase 1 (week 1–4): techniek. 2–3 sets en nog 3 herhalingen over."
@@ -121,7 +141,7 @@ function TrainingCard({ plan, today, first }: { plan: DayPlan; today: string; fi
     <section className={s.card} aria-labelledby="training-vandaag">
       <div className={s.cardHead}>
         <h2 className={s.h2} id="training-vandaag">
-          Vandaag · {plan.kind === "run" ? "Hardlopen" : "Rust"}
+          Vandaag · {plan.kind === "run" ? `${plan.label} · ${nl.format(runKm(today) ?? 0)} km` : "Rust"}
         </h2>
       </div>
       <div className={s.rest}>
@@ -130,7 +150,10 @@ function TrainingCard({ plan, today, first }: { plan: DayPlan; today: string; fi
             <span className={s.badgeDark}>
               <RunIcon />
             </span>
-            <span>Rustig tempo, je moet kunnen praten. 30–40 minuten of je vaste 5 km. In het donker: hesje of lampje.</span>
+            <span>
+              {nl.format(runKm(today) ?? 0)} km in praattempo: je kunt hele zinnen zeggen. Wandelen tussendoor mag, zeker de eerste weken. In het
+              donker een hesje of lampje.
+            </span>
           </>
         ) : (
           <>
@@ -183,7 +206,7 @@ function MealRows({ meals }: { meals: Meal[] }) {
   );
 }
 
-function MenuCard({ idx }: { idx: number }) {
+function MenuCard({ idx, today }: { idx: number; today: string }) {
   const meals = WEEK_MENU[idx];
   const t = dayTotals(meals);
   return (
@@ -197,9 +220,10 @@ function MenuCard({ idx }: { idx: number }) {
         </span>
       </div>
       <MealRows meals={meals} />
-      <p className={s.note}>
-        Rijst, pasta en mie weeg je droog. Doel: ±{nl.format(PLAN.kcalGoal)} kcal en {PLAN.proteinGoalG} g eiwit per dag.
-      </p>
+      <p className={s.note}>Rijst, pasta en mie weeg je droog.</p>
+      <LogProvider day={today}>
+        <FoodLog kcalGoal={PLAN.kcalGoal} proteinGoal={PLAN.proteinGoalG} planned={t.kcal} />
+      </LogProvider>
     </section>
   );
 }
@@ -256,7 +280,7 @@ function WeekCard({ days, today }: { days: string[]; today: string }) {
                       ))}
                     </div>
                   ) : (
-                    <span style={{ fontSize: 13, color: "#4a5052" }}>{plan.kind === "run" ? "30–40 min rustig hardlopen" : "Rust of wandelen"}</span>
+                    <span style={{ fontSize: 13, color: "#4a5052" }}>{plan.kind === "run" ? `${nl.format(runKm(d) ?? 0)} km in praattempo` : "Rust of wandelen"}</span>
                   )}
                   <p className={s.subhead}>Eten · ±{nl.format(dayTotals(meals).kcal)} kcal</p>
                   <MealRows meals={meals} />
@@ -325,6 +349,13 @@ function BasicsCard() {
             <li>Week 1–4: techniek. 2–3 sets van 10–12, nog 3 herhalingen over.</li>
             <li>Week 5–12: 3 sets van 8–12, nog 1–2 over. Haal je overal 12, ga dan iets zwaarder en terug naar 8.</li>
             <li>Elke 6–8 weken een lichte week met de helft van de sets.</li>
+          </ul>
+          <p className={s.subhead}>Hardlopen</p>
+          <ul className={s.cues}>
+            <li>Woensdag kort, zondag lang. Allebei in praattempo: je kunt hele zinnen zeggen. Op je Watch is dat ongeveer 120–140 slagen per minuut.</li>
+            <li>Start met 3 en 4 km. De lange run groeit met ±0,5 km per week; elke 4e week is lichter. Week 12: 5 en 8 km.</li>
+            <li>Wandelpauzes zijn prima. Stuk lopen, stuk wandelen telt mee.</li>
+            <li>Pijn in knie, scheen of achillespees: die week niet verder opbouwen, en houdt het aan, rust.</li>
           </ul>
           <p className={s.subhead}>Schouder</p>
           <ul className={s.cues}>
@@ -415,7 +446,7 @@ async function Dashboard() {
       <div className={s.content}>
         <div className={s.column}>
           <TrainingCard plan={plan} today={first ?? today} first={first} />
-          <MenuCard idx={weekdayIndex(today)} />
+          <MenuCard idx={weekdayIndex(today)} today={today} />
         </div>
         <div className={s.column}>
           <WeekCard days={days} today={today} />

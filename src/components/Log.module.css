@@ -1,0 +1,123 @@
+.log {
+  margin-top: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.set {
+  min-width: 64px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 20px;
+  border: 1px solid #d9dddf;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.setOn {
+  composes: set;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.weight {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 13px;
+}
+
+.label {
+  color: var(--muted);
+}
+
+.kgField {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input {
+  width: 76px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #d9dddf;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px; /* voorkomt inzoomen op iPhone */
+  background: #fff;
+  color: var(--ink);
+}
+
+.input:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.warn {
+  margin: 0;
+  font-size: 12px;
+  color: #8a4b00;
+}
+
+.food {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  background: #fff;
+  display: grid;
+  gap: 10px;
+}
+
+.foodRow {
+  display: grid;
+  grid-template-columns: 64px max-content 1fr;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.foodLabel {
+  font-weight: 600;
+}
+
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #eceeee;
+  overflow: hidden;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  border-radius: 3px;
+}
+
+.barOver {
+  composes: barFill;
+  background: #b4561b;
+}
+
+.foodNote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}

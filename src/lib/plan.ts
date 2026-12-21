@@ -31,9 +31,25 @@ export function planWeek(day: string): number {
 
 export type DayPlan = { kind: "A" | "B" | "run" | "rest"; label: string };
 
-/** Krachtdagen (0 = zondag): dinsdag, donderdag, vrijdag. Hardlopen op woensdag. Za, zo en ma rust. */
+/** Krachtdagen (0 = zondag): dinsdag, donderdag, vrijdag. Korte run woensdag, lange run zondag. Ma en za rust. */
 const STRENGTH_DAYS = [2, 4, 5];
-const RUN_DAY = 3;
+const SHORT_RUN_DAY = 3;
+const LONG_RUN_DAY = 0;
+
+/** Hardloopopbouw in km per planweek: [woensdag, zondag]. Elke 4e week lichter. Daarna vast 5 / 8–10. */
+const RUN_KM: [number, number][] = [
+  [3, 4], [3, 4.5], [3.5, 5], [3, 4],
+  [3.5, 5.5], [4, 6], [4, 6.5], [3.5, 5],
+  [4, 7], [4.5, 7.5], [5, 8], [4, 6],
+];
+
+export function runKm(day: string): number | null {
+  const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
+  if (dow !== SHORT_RUN_DAY && dow !== LONG_RUN_DAY) return null;
+  const w = planWeek(day);
+  const [short, long] = RUN_KM[w - 1] ?? [5, 9];
+  return dow === SHORT_RUN_DAY ? short : long;
+}
 
 /** Wat er op een kalenderdag op het schema staat: oneven weken A-B-A, even weken B-A-B. */
 export function sessionForDay(day: string): DayPlan {
@@ -42,7 +58,8 @@ export function sessionForDay(day: string): DayPlan {
   const order: ("A" | "B")[] = odd ? ["A", "B", "A"] : ["B", "A", "B"];
   const slot = STRENGTH_DAYS.indexOf(dow);
   if (slot >= 0) return { kind: order[slot], label: `Kracht ${order[slot]}` };
-  if (dow === RUN_DAY) return { kind: "run", label: "Hardlopen, rustig" };
+  if (dow === SHORT_RUN_DAY) return { kind: "run", label: "Korte run" };
+  if (dow === LONG_RUN_DAY) return { kind: "run", label: "Lange run" };
   return { kind: "rest", label: "Rust" };
 }
 
