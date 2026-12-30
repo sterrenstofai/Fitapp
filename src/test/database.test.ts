@@ -106,3 +106,50 @@ describe("logboek", () => {
     expect((await get("2027-01-15")).log.weights).toEqual({});
   });
 });
+
+describe("dagkaart en ritme", () => {
+  const post = async (body: unknown) => {
+    const { POST } = await import("@/app/api/day/route");
+    return POST(new Request("http://x/api/day", { method: "POST", body: JSON.stringify(body) }));
+  };
+  const get = async (day: string) => {
+    const { GET } = await import("@/app/api/day/route");
+    return (await GET(new Request(`http://x/api/day?day=${day}`))).json();
+  };
+
+  it("weigert ongeldige invoer", async () => {
+    expect((await post({ day: "2027-01-12", patch: { energy: 6 } })).status).toBe(400);
+    expect((await post({ day: "2027-01-12", patch: { onbekend: 1 } })).status).toBe(400);
+    expect((await post({ day: "2027-13-40", patch: { energy: 3 } })).status).toBe(400);
+    expect((await post(null)).status).toBe(400);
+  });
+
+  it("voegt losse velden samen en telt volledige avondchecks per week", async () => {
+    await Promise.all([
+      post({ day: "2027-01-12", patch: { energy: 4 } }),
+      post({ day: "2027-01-12", patch: { mood: 3 } }),
+      post({ day: "2027-01-12", patch: { focus: " Offerte " } }),
+    ]);
+    await post({ day: "2027-01-13", patch: { energy: 2 } }); // stemming ontbreekt: telt niet
+    await post({ day: "2027-01-19", patch: { energy: 2, mood: 2 } }); // andere week
+    const d = await get("2027-01-12");
+    expect(d.check).toEqual({ energy: 4, mood: 3, focus: "Offerte" });
+    expect(d.week).toEqual(["2027-01-12"]);
+    await post({ day: "2027-01-12", patch: { mood: null } });
+    expect((await get("2027-01-12")).week).toEqual([]);
+  });
+
+  it("bewaart aangepaste tijden en weigert een verkeerde volgorde", async () => {
+    const { POST } = await import("@/app/api/rhythm/route");
+    const { readRhythm } = await import("@/lib/day");
+    const { DEFAULT_RHYTHM } = await import("@/lib/rhythm");
+    expect(await readRhythm()).toEqual(DEFAULT_RHYTHM);
+    const send = (times: object) =>
+      POST(new Request("http://x/api/rhythm", { method: "POST", body: JSON.stringify({ times: { ...DEFAULT_RHYTHM.times, ...times }, workdays: [1, 2, 4] }) }));
+    expect((await send({ wake: "05:30" })).status).toBe(200);
+    expect((await send({ lunch: "09:00" })).status).toBe(400);
+    const r = await readRhythm();
+    expect(r.times.wake).toBe("05:30");
+    expect(r.workdays).toEqual([1, 2, 4]);
+  });
+});

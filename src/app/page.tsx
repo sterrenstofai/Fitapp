@@ -1,16 +1,20 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { DayCard, RhythmCard } from "@/components/Day";
 import { ExerciseBadge, ExerciseLog, FoodLog, LogProvider } from "@/components/Log";
 import { ShoppingChecklist, type ShoppingGroup } from "@/components/ShoppingChecklist";
 import { SquatAnimation } from "@/components/SquatAnimation";
+import { readRhythm } from "@/lib/day";
 import { CATEGORY_ORDER, WEEKDAYS, WEEK_MENU, dayTotals, formatNeeded, jumboSearchUrl, shoppingList, weekdayIndex, type Meal } from "@/lib/menu";
 import { PLAN, hasStarted, nextSession, planWeek, runKm, sessionForDay, weekOf, type DayPlan } from "@/lib/plan";
+import type { Rhythm } from "@/lib/rhythm";
 import { dayKey } from "@/lib/summary";
 import { SHOULDER_RULES, WARMUP, sessionExercises, setCount, videoUrl } from "@/lib/workouts";
 import s from "./page.module.css";
 
 const nl = new Intl.NumberFormat("nl-NL");
 const dateFmt = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const clockFmt = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: PLAN.timeZone });
 const longDate = (day: string) => dateFmt.format(new Date(`${day}T12:00:00Z`));
 
 function Chevron() {
@@ -170,7 +174,12 @@ function TrainingCard({ plan, today, first }: { plan: DayPlan; today: string; fi
 
 /* ---------- Eten ---------- */
 
-function MealRows({ meals }: { meals: Meal[] }) {
+/** Maaltijden volgen de tijden uit het ritme; tussendoor en de avondsnack houden hun vaste tijd. */
+function mealTime(m: Meal, t: Rhythm["times"]): string {
+  return { Ontbijt: t.breakfast, Lunch: t.lunch, Diner: t.dinner }[m.slot] ?? m.time;
+}
+
+function MealRows({ meals, times }: { meals: Meal[]; times: Rhythm["times"] }) {
   return (
     <ol className={s.list}>
       {meals.map((m) => (
@@ -178,7 +187,7 @@ function MealRows({ meals }: { meals: Meal[] }) {
           <details className={s.item}>
             <summary>
               <span className={s.badge} style={{ fontFamily: "var(--font-body)", fontSize: 11 }}>
-                {m.time}
+                {mealTime(m, times)}
               </span>
               <span>
                 <span className={s.rowTitle}>{m.name}</span>
@@ -206,7 +215,7 @@ function MealRows({ meals }: { meals: Meal[] }) {
   );
 }
 
-function MenuCard({ idx, today }: { idx: number; today: string }) {
+function MenuCard({ idx, today, times }: { idx: number; today: string; times: Rhythm["times"] }) {
   const meals = WEEK_MENU[idx];
   const t = dayTotals(meals);
   return (
@@ -219,7 +228,7 @@ function MenuCard({ idx, today }: { idx: number; today: string }) {
           ±{nl.format(t.kcal)} kcal · {t.protein} g eiwit
         </span>
       </div>
-      <MealRows meals={meals} />
+      <MealRows meals={meals} times={times} />
       <p className={s.note}>Rijst, pasta en mie weeg je droog.</p>
       <LogProvider day={today}>
         <FoodLog kcalGoal={PLAN.kcalGoal} proteinGoal={PLAN.proteinGoalG} planned={t.kcal} />
@@ -232,7 +241,7 @@ function MenuCard({ idx, today }: { idx: number; today: string }) {
 
 const SHORT = ["ma", "di", "wo", "do", "vr", "za", "zo"];
 
-function WeekCard({ days, today }: { days: string[]; today: string }) {
+function WeekCard({ days, today, times }: { days: string[]; today: string; times: Rhythm["times"] }) {
   return (
     <section className={s.card} aria-labelledby="deze-week">
       <div className={s.cardHead}>
@@ -283,7 +292,7 @@ function WeekCard({ days, today }: { days: string[]; today: string }) {
                     <span style={{ fontSize: 13, color: "#4a5052" }}>{plan.kind === "run" ? `${nl.format(runKm(d) ?? 0)} km in praattempo` : "Rust of wandelen"}</span>
                   )}
                   <p className={s.subhead}>Eten · ±{nl.format(dayTotals(meals).kcal)} kcal</p>
-                  <MealRows meals={meals} />
+                  <MealRows meals={meals} times={times} />
                 </div>
               </details>
             </li>
@@ -434,22 +443,34 @@ function Hero({ today, plan }: { today: string | null; plan: DayPlan | null }) {
 
 async function Dashboard() {
   await connection();
-  const today = dayKey(new Date());
+  const now = new Date();
+  const today = dayKey(now);
+  const clock = clockFmt.format(now);
+  const rhythm = await readRhythm();
   const started = hasStarted(today);
   const days = weekOf(started ? today : PLAN.startDate);
   const first = started ? undefined : days.find((d) => sessionForDay(d).kind !== "rest");
   const plan = sessionForDay(first ?? today);
+  const body = !started
+    ? "Een wandeling. De eerste training is op 12 januari"
+    : plan.kind === "rest"
+      ? "Rustdag, een wandeling is prima"
+      : plan.kind === "run"
+        ? `${plan.label}, ${nl.format(runKm(today) ?? 0)} km`
+        : plan.label;
 
   return (
     <>
       <Hero today={today} plan={plan} />
       <div className={s.content}>
         <div className={s.column}>
+          <DayCard key={today} today={today} now={clock} body={body} rhythm={rhythm} weekDays={weekOf(today)} />
+          <RhythmCard today={today} now={clock} rhythm={rhythm} />
           <TrainingCard plan={plan} today={first ?? today} first={first} />
-          <MenuCard idx={weekdayIndex(today)} today={today} />
+          <MenuCard idx={weekdayIndex(today)} today={today} times={rhythm.times} />
         </div>
         <div className={s.column}>
-          <WeekCard days={days} today={today} />
+          <WeekCard days={days} today={today} times={rhythm.times} />
           <ShoppingCard />
           <BasicsCard />
         </div>
